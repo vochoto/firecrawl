@@ -8,6 +8,7 @@ import {
 import { smartScrape } from "./smartScrape";
 import { parseMarkdown } from "../../../lib/html-to-markdown";
 import { getModel } from "../../../lib/generic-ai";
+import { config } from "../../../config";
 import { TokenUsage } from "../../../controllers/v1/types";
 import type { SmartScrapeResult } from "./smartScrape";
 import {
@@ -39,6 +40,24 @@ const commonReasoningPromptProperties = {
       Dont mention anything about extraction, smartscrape just returns page content.`,
   },
 };
+
+function getSmartScrapeExtractionModels() {
+  if (!config.OPENAI_API_KEY && config.ANTHROPIC_API_KEY) {
+    return {
+      provider: "anthropic" as const,
+      primaryModelName:
+        config.ANTHROPIC_EXTRACTION_MODEL ?? "claude-haiku-4-5-20251001",
+      retryModelName:
+        config.ANTHROPIC_EXTRACTION_RETRY_MODEL ?? "claude-sonnet-4-6",
+    };
+  }
+
+  return {
+    provider: "openai" as const,
+    primaryModelName: config.OPENAI_EXTRACTION_MODEL ?? "gpt-4o-mini",
+    retryModelName: config.OPENAI_EXTRACTION_RETRY_MODEL ?? "gpt-4.1",
+  };
+}
 
 // Schema for single-step SmartScrape interaction
 const smartScrapeWrapperSchemaDefinition = {
@@ -456,11 +475,18 @@ export async function extractData({
       // console.log("markdowns", markdowns);
       extractedData = await Promise.all(
         markdowns.map(async markdown => {
+          const extractionModels = getSmartScrapeExtractionModels();
           const newExtractOptions = {
             ...extractOptions,
             markdown: markdown,
-            model: getModel("gpt-4o-mini", "openai"),
-            retryModel: getModel("gpt-4.1", "openai"),
+            model: getModel(
+              extractionModels.primaryModelName,
+              extractionModels.provider,
+            ),
+            retryModel: getModel(
+              extractionModels.retryModelName,
+              extractionModels.provider,
+            ),
             costTrackingOptions: {
               costTracking: extractOptions.costTrackingOptions.costTracking,
               metadata: {

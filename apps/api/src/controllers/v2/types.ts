@@ -1537,6 +1537,7 @@ export function fromV0ScrapeOptions(
       extractorOptions.mode.includes("llm-extraction")
         ? {
             v1JSONSystemPrompt: extractorOptions.extractionPrompt,
+            v1OriginalFormat: "extract" as const,
           }
         : {}),
     },
