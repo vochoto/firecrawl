@@ -6,6 +6,7 @@ x-common-service: &common-service
   # image: ghcr.io/firecrawl/firecrawl
   build: apps/api
 
+  restart: unless-stopped
   ulimits:
     nofile:
       soft: 65535
@@ -67,6 +68,7 @@ services:
     # comment out the build: statement and uncomment the image: statement
     # image: ghcr.io/firecrawl/playwright-service:latest
     build: apps/playwright-service-ts
+    restart: unless-stopped
     environment:
       PORT: 3000
       PROXY_SERVER: ${PROXY_SERVER}
@@ -125,6 +127,7 @@ services:
     image: redis:alpine
     # image: valkey/valkey:alpine
 
+    restart: unless-stopped
     networks:
       - backend
     command: redis-server --bind 0.0.0.0
@@ -137,9 +140,12 @@ services:
     
   rabbitmq:
     image: rabbitmq:3-management
+    restart: unless-stopped
     networks:
       - backend
     command: rabbitmq-server
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 5s
@@ -158,12 +164,15 @@ services:
     # comment out the build: statement and uncomment the image: statement
     # image: ghcr.io/firecrawl/nuq-postgres:latest
     build: apps/nuq-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-postgres}
     networks:
       - backend
+    volumes:
+      - nuq-postgres-data:/var/lib/postgresql/data
     logging:
       driver: "json-file"
       options:
@@ -174,3 +183,7 @@ services:
 networks:
   backend:
     driver: bridge
+
+volumes:
+  rabbitmq-data:
+  nuq-postgres-data:
